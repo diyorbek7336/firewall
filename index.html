@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔥 Firewall Lab — Network Control Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:        #0a0c10;
+    --bg2:       #0d1117;
+    --panel:     #111620;
+    --panel2:    #161c28;
+    --border:    #1e2a3a;
+    --border2:   #253042;
+    --accent:    #00d4ff;
+    --accent2:   #0098b8;
+    --green:     #00ff88;
+    --red:       #ff4455;
+    --orange:    #ff9900;
+    --yellow:    #ffdd00;
+    --purple:    #a855f7;
+    --text:      #c9d8ef;
+    --text2:     #8a9bb5;
+    --text3:     #4a5870;
+    --glow:      0 0 20px rgba(0,212,255,0.15);
+    --glow2:     0 0 40px rgba(0,212,255,0.08);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    min-height: 100vh;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ── SIDEBAR ── */
+  #sidebar {
+    width: 240px;
+    min-width: 240px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    transition: width .3s ease, min-width .3s ease;
+    overflow: hidden;
+    z-index: 100;
+  }
+  #sidebar.collapsed { width: 56px; min-width: 56px; }
+
+  .sidebar-logo {
+    padding: 18px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  .logo-icon {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, #ff4455, #ff9900);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+    box-shadow: 0 0 16px rgba(255,68,85,0.4);
+  }
+  .logo-text {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px; font-weight: 700;
+    color: #fff; letter-spacing: 1px;
+  }
+  .logo-sub { font-size: 9px; color: var(--text3); letter-spacing: 2px; text-transform: uppercase; }
+
+  .sidebar-toggle {
+    position: absolute;
+    top: 22px; left: 212px;
+    width: 24px; height: 24px;
+    background: var(--panel);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text2); font-size: 11px;
+    transition: left .3s ease, transform .3s ease;
+    z-index: 200;
+  }
+  #sidebar.collapsed ~ .sidebar-toggle,
+  body.collapsed .sidebar-toggle { left: 44px; }
+
+  .nav-section {
+    padding: 16px 0 8px;
+    overflow: hidden;
+  }
+  .nav-label {
+    padding: 0 16px 6px;
+    font-size: 9px; color: var(--text3);
+    letter-spacing: 2px; text-transform: uppercase;
+    white-space: nowrap; overflow: hidden;
+  }
+  #sidebar.collapsed .nav-label { opacity: 0; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 16px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: all .2s;
+    white-space: nowrap;
+    color: var(--text2);
+  }
+  .nav-item:hover { background: var(--panel); color: var(--text); }
+  .nav-item.active {
+    background: rgba(0,212,255,0.07);
+    border-left-color: var(--accent);
+    color: var(--accent);
+  }
+  .nav-icon { font-size: 16px; flex-shrink: 0; width: 20px; text-align: center; }
+  .nav-text { font-size: 12px; font-weight: 500; }
+  #sidebar.collapsed .nav-text { opacity: 0; width: 0; overflow: hidden; }
+
+  .sidebar-status {
+    margin-top: auto;
+    padding: 12px 14px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+    white-space: nowrap;
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    flex-shrink: 0;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .status-text { font-size: 10px; color: var(--text2); }
+  #sidebar.collapsed .status-text { opacity: 0; }
+
+  /* ── MAIN ── */
+  #main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .topbar {
+    height: 52px;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center;
+    padding: 0 20px;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+  .topbar-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 18px; font-weight: 700;
+    color: #fff; letter-spacing: 1px;
+  }
+  .topbar-breadcrumb { font-size: 11px; color: var(--text3); }
+  .topbar-right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .badge {
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 1px;
+  }
+  .badge-green { background: rgba(0,255,136,.12); color: var(--green); border: 1px solid rgba(0,255,136,.25); }
+  .badge-blue  { background: rgba(0,212,255,.12); color: var(--accent); border: 1px solid rgba(0,212,255,.25); }
+  .badge-orange{ background: rgba(255,153,0,.12);  color: var(--orange); border: 1px solid rgba(255,153,0,.25); }
+
+  /* ── CONTENT AREA ── */
+  #content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border2) transparent;
+  }
+
+  .page { display: none; }
+  .page.active { display: block; animation: fadeIn .25s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:none} }
+
+  /* ── CARDS & PANELS ── */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+    background: var(--panel2);
+  }
+  .card-icon { font-size: 16px; }
+  .card-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 15px; font-weight: 700;
+    color: #fff; letter-spacing: .5px;
+  }
+  .card-subtitle { font-size: 10px; color: var(--text3); margin-left: auto; }
+  .card-body { padding: 18px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+  /* ── FORM ELEMENTS ── */
+  .field { margin-bottom: 14px; }
+  .field-label {
+    display: block;
+    font-size: 10px; color: var(--text3);
+    letter-spacing: 1.5px; text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .field-row { display: flex; gap: 8px; align-items: flex-start; }
+
+  input[type="text"] {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  input[type="text"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(0,212,255,.12);
+  }
+  input[type="text"].valid   { border-color: var(--green); }
+  input[type="text"].invalid { border-color: var(--red); }
+
+  select {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+  }
+  select:focus { border-color: var(--accent); }
+
+  /* ── BUTTONS ── */
+  .btn {
+    padding: 9px 18px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; font-weight: 600;
+    letter-spacing: .5px;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+    box-shadow: 0 0 16px rgba(0,212,255,.3);
+  }
+  .btn-primary:hover { background: #33e0ff; box-shadow: 0 0 24px rgba(0,212,255,.5); }
+  .btn-danger  { background: rgba(255,68,85,.15); color: var(--red); border: 1px solid rgba(255,68,85,.3); }
+  .btn-danger:hover  { background: rgba(255,68,85,.25); }
+  .btn-success { background: rgba(0,255,136,.15); color: var(--green); border: 1px solid rgba(0,255,136,.3); }
+  .btn-success:hover { background: rgba(0,255,136,.25); }
+  .btn-ghost   { background: transparent; color: var(--text2); border: 1px solid var(--border2); }
+  .btn-ghost:hover { background: var(--panel2); color: var(--text); }
+  .btn-sm { padding: 6px 12px; font-size: 11px; }
+  .btn-xs { padding: 4px 8px; font-size: 10px; }
+
+  /* ── RESULT BOX ── */
+  .result-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    min-height: 60px;
+    font-size: 12px;
+    line-height: 1.8;
+    margin-top: 14px;
+  }
+  .r-ok     { color: var(--green); }
+  .r-err    { color: var(--red);   }
+  .r-warn   { color: var(--orange);}
+  .r-info   { color: var(--accent);}
+
+  /* ── STAT CARDS ── */
+  .stat-card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .stat-label { font-size: 10px; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; }
+  .stat-value { font-size: 22px; font-weight: 700; color: #fff; font-family: 'Rajdhani', sans-serif; }
+  .stat-sub   { font-size: 10px; color: var(--text2); }
+
+  /* ── TABLE ── */
+  .tbl { width: 100%; border-collapse: collapse; }
+  .tbl th {
+    text-align: left;
+    font-size: 10px; color: var(--text3);
+    letter-spacing: 1.5px; text-transform: uppercase;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tbl td { padding: 10px 12px; border-bottom: 1px solid rgba(30,42,58,.6); font-size: 12px; }
+  .tbl tr:last-child td { border-bottom: none; }
+  .tbl tr:hover td { background: rgba(0,212,255,.03); }
+
+  /* ── TOGGLE SWITCH ── */
+  .toggle { position: relative; width: 36px; height: 20px; flex-shrink: 0; }
+  .toggle input { opacity:0; width:0; height:0; }
+  .toggle-slider {
+    position: absolute; inset: 0;
+    background: var(--border2);
+    border-radius: 20px;
+    cursor: pointer;
+    transition: .3s;
+  }
+  .toggle-slider:before {
+    content: '';
+    position: absolute;
+    width: 14px; height: 14px;
+    left: 3px; top: 3px;
+    background: #fff;
+    border-radius: 50%;
+    transition: .3s;
+  }
+  .toggle input:checked + .toggle-slider { background: var(--accent); }
+  .toggle input:checked + .toggle-slider:before { transform: translateX(16px); }
+
+  /* ── RULE LIST ── */
+  .rule-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    background: var(--bg);
+    transition: border-color .2s;
+  }
+  .rule-row:hover { border-color: var(--border2); }
+  .rule-num { font-size: 11px; color: var(--text3); width: 20px; flex-shrink: 0; }
+  .rule-action {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 1px;
+    flex-shrink: 0;
+  }
+  .rule-allow { background: rgba(0,255,136,.15); color: var(--green); }
+  .rule-deny  { background: rgba(255,68,85,.15);  color: var(--red); }
+  .rule-field { flex: 1; font-size: 11px; color: var(--text2); }
+  .rule-field strong { color: var(--text); }
+
+  /* ── PROTOCOL BADGE ── */
+  .proto {
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-size: 10px; font-weight: 700;
+    letter-spacing: .5px;
+  }
+  .proto-tcp  { background: rgba(0,212,255,.15);   color: var(--accent); }
+  .proto-udp  { background: rgba(168,85,247,.15);  color: var(--purple); }
+  .proto-icmp { background: rgba(255,153,0,.15);   color: var(--orange); }
+  .proto-any  { background: rgba(138,155,181,.15); color: var(--text2); }
+
+  /* ── TERMINAL OUTPUT ── */
+  .terminal {
+    background: #060810;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 12px;
+    line-height: 1.9;
+    min-height: 120px;
+    max-height: 240px;
+    overflow-y: auto;
+  }
+  .t-prompt { color: var(--text3); }
+  .t-cmd    { color: var(--accent); }
+  .t-ok     { color: var(--green); }
+  .t-err    { color: var(--red); }
+  .t-info   { color: var(--yellow); }
+  .t-data   { color: var(--text); }
+
+  /* ── DASHBOARD SPECIFIC ── */
+  .topology-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    flex-wrap: wrap;
+    min-height: 90px;
+  }
+  .topo-node {
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 0 10px;
+  }
+  .topo-icon {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    border: 1px solid var(--border2);
+  }
+  .topo-label { font-size: 9px; color: var(--text3); letter-spacing: 1px; text-transform: uppercase; }
+  .topo-ip    { font-size: 11px; color: var(--accent); }
+  .topo-line {
+    flex: 1; height: 2px;
+    background: linear-gradient(90deg, var(--border2), var(--accent2), var(--border2));
+    min-width: 30px; max-width: 60px;
+    position: relative;
+  }
+  .topo-line::after {
+    content: '►';
+    position: absolute; right: -4px; top: -7px;
+    color: var(--accent2); font-size: 10px;
+  }
+  .topo-active .topo-icon {
+    background: rgba(0,212,255,.08);
+    border-color: var(--accent2);
+    box-shadow: 0 0 12px rgba(0,212,255,.2);
+  }
+
+  /* ── NAT TABLE ── */
+  .nat-badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 10px; font-weight: 600;
+    letter-spacing: .5px;
+  }
+  .nat-src { background: rgba(0,212,255,.12); color: var(--accent); }
+  .nat-dst { background: rgba(168,85,247,.12); color: var(--purple); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+  /* responsive hint */
+  @media (max-width:768px) {
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+    #sidebar { width:56px; min-width:56px; }
+    #sidebar .nav-text, #sidebar .logo-text, #sidebar .logo-sub,
+    #sidebar .nav-label, #sidebar .status-text { opacity:0; width:0; overflow:hidden; }
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 16px 0; }
+  .flex-row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .ml-auto { margin-left: auto; }
+  .text-sm { font-size: 11px; color: var(--text2); }
+
+  /* Firewall ON/OFF button */
+  #fw-toggle-btn {
+    padding: 6px 16px;
+    border-radius: 20px;
+    border: none;
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 1px;
+    transition: all .3s;
+  }
+  #fw-toggle-btn.on  { background: rgba(0,255,136,.2);  color: var(--green); border: 1px solid rgba(0,255,136,.4); }
+  #fw-toggle-btn.off { background: rgba(255,68,85,.2);  color: var(--red);   border: 1px solid rgba(255,68,85,.4); }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🔥</div>
+    <div>
+      <div class="logo-text">FIREWALL LAB</div>
+      <div class="logo-sub">v2.0 — Network Panel</div>
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Monitoring</div>
+    <div class="nav-item active" onclick="showPage('dashboard',this)">
+      <span class="nav-icon">📊</span><span class="nav-text">Dashboard</span>
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Configuration</div>
+    <div class="nav-item" onclick="showPage('ip',this)">
+      <span class="nav-icon">🌐</span><span class="nav-text">IP Config</span>
+    </div>
+    <div class="nav-item" onclick="showPage('dhcp',this)">
+      <span class="nav-icon">📡</span><span class="nav-text">DHCP Server</span>
+    </div>
+    <div class="nav-item" onclick="showPage('dns',this)">
+      <span class="nav-icon">🌍</span><span class="nav-text">DNS Settings</span>
+    </div>
+    <div class="nav-item" onclick="showPage('nat',this)">
+      <span class="nav-icon">🔄</span><span class="nav-text">NAT / Routing</span>
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Security</div>
+    <div class="nav-item" onclick="showPage('rules',this)">
+      <span class="nav-icon">🛡️</span><span class="nav-text">Traffic Rules</span>
+    </div>
+    <div class="nav-item" onclick="showPage('lab',this)">
+      <span class="nav-icon">🧪</span><span class="nav-text">Lab Tester</span>
+    </div>
+  </div>
+
+  <div class="sidebar-status">
+    <div class="status-dot"></div>
+    <span class="status-text">Firewall: ACTIVE</span>
+  </div>
+</nav>
+
+<!-- TOGGLE SIDEBAR BTN -->
+<button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()" title="Toggle sidebar">◀</button>
+
+<!-- MAIN -->
+<div id="main">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-title" id="pageTitle">Dashboard</div>
+      <div class="topbar-breadcrumb">Firewall Lab › <span id="pageBreadcrumb">Overview</span></div>
+    </div>
+    <div class="topbar-right">
+      <span class="badge badge-green">ONLINE</span>
+      <button id="fw-toggle-btn" class="on" onclick="toggleFirewall()">🔥 FIREWALL ON</button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div id="content">
+
+    <!-- ═══════════════════════════════ DASHBOARD ═══════════════════════════════ -->
+    <div class="page active" id="page-dashboard">
+      <div class="grid3" style="margin-bottom:16px">
+        <div class="stat-card">
+          <span class="stat-label">Firewall Status</span>
+          <span class="stat-value" id="stat-fw">ACTIVE</span>
+          <span class="stat-sub" id="stat-fw-sub">All rules enforced</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Traffic Rules</span>
+          <span class="stat-value" id="stat-rules">0</span>
+          <span class="stat-sub">Active rules configured</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">DHCP Leases</span>
+          <span class="stat-value" id="stat-leases">0</span>
+          <span class="stat-sub">IP addresses assigned</span>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-icon">🗺️</span>
+            <span class="card-title">Network Topology</span>
+          </div>
+          <div class="card-body">
+            <div class="topology-box">
+              <div class="topo-node">
+                <div class="topo-icon">🌐</div>
+                <div class="topo-label">Internet</div>
+                <div class="topo-ip">WAN</div>
+              </div>
+              <div class="topo-line"></div>
+              <div class="topo-node topo-active">
+                <div class="topo-icon">🔥</div>
+                <div class="topo-label">Firewall</div>
+                <div class="topo-ip" id="topo-gw">—</div>
+              </div>
+              <div class="topo-line"></div>
+              <div class="topo-node">
+                <div class="topo-icon">🖧</div>
+                <div class="topo-label">LAN</div>
+                <div class="topo-ip" id="topo-lan">—</div>
+              </div>
+              <div class="topo-line"></div>
+              <div class="topo-node">
+                <div class="topo-icon">💻</div>
+                <div class="topo-label">Server</div>
+                <div class="topo-ip" id="topo-srv">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-icon">📋</span>
+            <span class="card-title">Current Config Summary</span>
+          </div>
+          <div class="card-body">
+            <table class="tbl">
+              <tr>
+                <td class="text-sm" style="color:var(--text3)">Firewall IP</td>
+                <td id="sum-ip" style="color:var(--accent)">Not set</td>
+              </tr>
+              <tr>
+                <td class="text-sm" style="color:var(--text3)">Subnet Mask</td>
+                <td id="sum-sub">Not set</td>
+              </tr>
+              <tr>
+                <td class="text-sm" style="color:var(--text3)">Gateway</td>
+                <td id="sum-gw">Not set</td>
+              </tr>
+              <tr>
+                <td class="text-sm" style="color:var(--text3)">DHCP Range</td>
+                <td id="sum-dhcp">Not set</td>
+              </tr>
+              <tr>
+                <td class="text-sm" style="color:var(--text3)">Primary DNS</td>
+                <td id="sum-dns">Not set</td>
+              </tr>
+              <tr>
+                <td class="text-sm" style="color:var(--text3)">Network</td>
+                <td id="sum-net">Not set</td>
+              </tr>
+              <tr>
+                <td class="text-sm" style="color:var(--text3)">Broadcast</td>
+                <td id="sum-bcast">Not set</td>
+              </tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">⚡</span>
+          <span class="card-title">Recent Activity Log</span>
+        </div>
+        <div class="card-body">
+          <div class="terminal" id="activity-log">
+            <span class="t-prompt">firewall@lab:~$ </span><span class="t-info">System initialized. Waiting for configuration...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ IP CONFIG ═══════════════════════════════ -->
+    <div class="page" id="page-ip">
+      <div class="grid2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-icon">🌐</span>
+            <span class="card-title">IP Configuration</span>
+            <span class="card-subtitle">Firewall / Gateway Interface</span>
+          </div>
+          <div class="card-body">
+            <div class="field">
+              <label class="field-label">Firewall / Gateway IP</label>
+              <div class="field-row">
+                <input type="text" id="ip" placeholder="e.g. 192.168.1.1 or 10.0.0.1">
+              </div>
+              <div class="text-sm" style="margin-top:4px">Formats: 192.168.1.1 · 10.0.0.1 · 172.16.0.1</div>
+            </div>
+
+            <div class="field">
+              <label class="field-label">Subnet Mask</label>
+              <select id="subnet">
+                <option value="">— Select subnet mask —</option>
+                <optgroup label="Class C (/24–/30)">
+                  <option value="255.255.255.0">/24 — 255.255.255.0 (254 hosts)</option>
+                  <option value="255.255.255.128">/25 — 255.255.255.128 (126 hosts)</option>
+                  <option value="255.255.255.192">/26 — 255.255.255.192 (62 hosts)</option>
+                  <option value="255.255.255.224">/27 — 255.255.255.224 (30 hosts)</option>
+                  <option value="255.255.255.240">/28 — 255.255.255.240 (14 hosts)</option>
+                  <option value="255.255.255.248">/29 — 255.255.255.248 (6 hosts)</option>
+                  <option value="255.255.255.252">/30 — 255.255.255.252 (2 hosts)</option>
+                </optgroup>
+                <optgroup label="Class B (/16)">
+                  <option value="255.255.0.0">/16 — 255.255.0.0 (65534 hosts)</option>
+                  <option value="255.255.128.0">/17 — 255.255.128.0 (32766 hosts)</option>
+                  <option value="255.255.192.0">/18 — 255.255.192.0 (16382 hosts)</option>
+                  <option value="255.255.224.0">/19 — 255.255.224.0 (8190 hosts)</option>
+                  <option value="255.255.240.0">/20 — 255.255.240.0 (4094 hosts)</option>
+                  <option value="255.255.248.0">/21 — 255.255.248.0 (2046 hosts)</option>
+                  <option value="255.255.252.0">/22 — 255.255.252.0 (1022 hosts)</option>
+                  <option value="255.255.254.0">/23 — 255.255.254.0 (510 hosts)</option>
+                </optgroup>
+                <optgroup label="Class A (/8)">
+                  <option value="255.0.0.0">/8 — 255.0.0.0 (16M hosts)</option>
+                  <option value="255.128.0.0">/9 — 255.128.0.0 (8M hosts)</option>
+                </optgroup>
+              </select>
+              <div id="subnet-info" class="text-sm" style="margin-top:4px;color:var(--accent)"></div>
+            </div>
+
+            <div class="field">
+              <label class="field-label">Default Gateway (upstream router/ISP)</label>
+              <input type="text" id="gateway" placeholder="e.g. 192.168.1.254 or 10.0.0.254">
+            </div>
+
+            <div class="field">
+              <label class="field-label">Server IP (host behind firewall)</label>
+              <input type="text" id="serverip" placeholder="e.g. 192.168.1.2 or 10.0.0.2">
+            </div>
+
+            <div class="flex-row">
+              <button class="btn btn-primary" onclick="saveIPConfig()">💾 Save & Apply</button>
+              <button class="btn btn-ghost" onclick="calcSubnet()">📐 Calculate</button>
+              <button class="btn btn-ghost" onclick="clearIPConfig()">🗑️ Clear</button>
+            </div>
+
+            <div class="result-box" id="ip-result"><span style="color:var(--text3)">Configure and press Save & Apply…</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-icon">📐</span>
+            <span class="card-title">Subnet Calculator</span>
+          </div>
+          <div class="card-body">
+            <div id="subnet-calc-result">
+              <div style="color:var(--text3);font-size:12px">Set IP and Subnet to see calculated values.</div>
+            </div>
+            <div class="divider"></div>
+            <div style="font-size:11px;color:var(--text3);line-height:2">
+              <div>📌 Private ranges:</div>
+              <div style="color:var(--text2)">• 10.0.0.0/8 (Class A)</div>
+              <div style="color:var(--text2)">• 172.16.0.0/12 (Class B)</div>
+              <div style="color:var(--text2)">• 192.168.0.0/16 (Class C)</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ DHCP ═══════════════════════════════ -->
+    <div class="page" id="page-dhcp">
+      <div class="grid2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-icon">📡</span>
+            <span class="card-title">DHCP Server Configuration</span>
+          </div>
+          <div class="card-body">
+            <div class="flex-row" style="margin-bottom:14px">
+              <span class="field-label" style="margin:0">DHCP Server</span>
+              <label class="toggle">
+                <input type="checkbox" id="dhcp-enable" checked onchange="updateDHCPStatus()">
+                <span class="toggle-slider"></span>
+              </label>
+              <span id="dhcp-status-label" style="font-size:11px;color:var(--green)">Enabled</span>
+            </div>
+
+            <div class="field">
+              <label class="field-label">Pool Start IP</label>
+              <input type="text" id="dhcpStart" placeholder="e.g. 192.168.1.100">
+            </div>
+            <div class="field">
+              <label class="field-label">Pool End IP</label>
+              <input type="text" id="dhcpEnd" placeholder="e.g. 192.168.1.200">
+            </div>
+            <div class="field">
+              <label class="field-label">Lease Time</label>
+              <select id="dhcpLease">
+                <option value="3600">1 hour</option>
+                <option value="7200">2 hours</option>
+                <option value="86400" selected>24 hours (default)</option>
+                <option value="259200">3 days</option>
+                <option value="604800">7 days</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label">DHCP Subnet Mask (auto from IP Config)</label>
+              <input type="text" id="dhcpSubnet" placeholder="Auto-filled from IP Config" readonly>
+            </div>
+            <div class="flex-row">
+              <button class="btn btn-primary" onclick="saveDHCP()">💾 Save DHCP</button>
+              <button class="btn btn-ghost" onclick="autoFillDHCP()">⚡ Auto-fill</button>
+            </div>
+            <div class="result-box" id="dhcp-result"><span style="color:var(--text3)">Configure DHCP pool…</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-icon">📋</span>
+            <span class="card-title">DHCP Lease Table</span>
+            <span class="card-subtitle"><span id="lease-count">0</span> leases</span>
+          </div>
+          <div class="card-body">
+            <div class="flex-row" style="margin-bottom:12px">
+              <input type="text" id="leaseHost" placeholder="Hostname (e.g. PC-01)" style="flex:1">
+              <input type="text" id="leaseMAC" placeholder="MAC (e.g. AA:BB:CC:DD:EE:FF)" style="flex:1.5">
+              <button class="btn btn-success btn-sm" onclick="addLease()">+ Assign</button>
+            </div>
+            <div id="lease-table">
+              <div style="color:var(--text3);font-size:12px">No leases assigned yet.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ DNS ═══════════════════════════════ -->
+    <div class="page" id="page-dns">
+      <div class="grid2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-icon">🌍</span>
+            <span class="card-title">DNS Configuration</span>
+          </div>
+          <div class="card-body">
+            <div class="field">
+              <label class="field-label">Primary DNS Server</label>
+              <select id="dns1-preset" onchange="applyDNSPreset(1)">
+                <option value="">— Or choose preset —</option>
+                <option value="8.8.8.8">Google DNS — 8.8.8.8</option>
+                <option value="1.1.1.1">Cloudflare — 1.1.1.1</option>
+                <option value="9.9.9.9">Quad9 — 9.9.9.9</option>
+                <option value="208.67.222.222">OpenDNS — 208.67.222.222</option>
+              </select>
+              <input type="text" id="dns1" placeholder="e.g. 8.8.8.8" style="margin-top:6px">
+            </div>
+            <div class="field">
+              <label class="field-label">Secondary DNS Server</label>
+              <select id="dns2-preset" onchange="applyDNSPreset(2)">
+                <option value="">— Or choose preset —</option>
+                <option value="8.8.4.4">Google DNS — 8.8.4.4</option>
+                <option value="1.0.0.1">Cloudflare — 1.0.0.1</option>
+                <option value="149.112.112.112">Quad9 — 149.112.112.112</option>
+                <option value="208.67.220.220">OpenDNS — 208.67.220.220</option>
+              </select>
+              <input type="text" id="dns2" placeholder="e.g. 8.8.4.4" style="margin-top:6px">
+            </div>
+            <div class="field">
+              <label class="field-label">DNS Search Domain (optional)</label>
+              <input type="text" id="dnsSearch" placeholder="e.g. local.lab">
+            </div>
+            <div class="flex-row">
+              <button class="btn btn-primary" onclick="saveDNS()">💾 Save DNS</button>
+              <button class="btn btn-ghost" onclick="testDNS()">📡 Test DNS</button>
+            </div>
+            <div class="result-box" id="dns-result"><span style="color:var(--text3)">Configure DNS and save…</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-icon">📝</span>
+            <span class="card-title">Static DNS Records</span>
+            <span class="card-subtitle">Local hostname resolution</span>
+          </div>
+          <div class="card-body">
+            <div class="flex-row" style="margin-bottom:12px">
+              <input type="text" id="dnsHostname" placeholder="hostname (e.g. server.local)" style="flex:1.5">
+              <input type="text" id="dnsIP" placeholder="IP address" style="flex:1">
+              <button class="btn btn-success btn-sm" onclick="addDNSRecord()">+ Add</button>
+            </div>
+            <div id="dns-records-table">
+              <div style="color:var(--text3);font-size:12px">No static records.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ NAT ═══════════════════════════════ -->
+    <div class="page" id="page-nat">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">🔄</span>
+          <span class="card-title">NAT / Port Forwarding</span>
+          <span class="card-subtitle">Network Address Translation</span>
+        </div>
+        <div class="card-body">
+          <div class="flex-row" style="margin-bottom:14px">
+            <span class="field-label" style="margin:0">NAT (Masquerade)</span>
+            <label class="toggle"><input type="checkbox" id="nat-enable" checked><span class="toggle-slider"></span></label>
+            <span style="font-size:11px;color:var(--green)">Enabled</span>
+            <span class="text-sm ml-auto">All outbound traffic uses firewall IP</span>
+          </div>
+
+          <div class="grid2" style="margin-bottom:14px">
+            <div class="field">
+              <label class="field-label">External (WAN) IP</label>
+              <input type="text" id="nat-wan" placeholder="From ISP / DHCP">
+            </div>
+            <div class="field">
+              <label class="field-label">Internal (LAN) Network</label>
+              <input type="text" id="nat-lan" placeholder="Auto from IP Config" readonly>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+          <div style="font-family:'Rajdhani',sans-serif;font-size:15px;font-weight:700;color:#fff;margin-bottom:12px">Port Forwarding Rules</div>
+
+          <div class="flex-row" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
+            <input type="text" id="pf-extport" placeholder="Ext Port (e.g. 8080)" style="width:130px">
+            <select id="pf-proto" style="width:90px">
+              <option>TCP</option><option>UDP</option><option>TCP/UDP</option>
+            </select>
+            <input type="text" id="pf-destip" placeholder="Dest IP" style="width:130px">
+            <input type="text" id="pf-destport" placeholder="Dest Port" style="width:120px">
+            <input type="text" id="pf-desc" placeholder="Description" style="flex:1;min-width:120px">
+            <button class="btn btn-success btn-sm" onclick="addNATRule()">+ Add</button>
+          </div>
+          <div id="nat-rules-table">
+            <div style="color:var(--text3);font-size:12px">No port forwarding rules.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ TRAFFIC RULES ═══════════════════════════════ -->
+    <div class="page" id="page-rules">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">🛡️</span>
+          <span class="card-title">Traffic / Firewall Rules</span>
+          <span class="card-subtitle">Rules processed top-to-bottom</span>
+        </div>
+        <div class="card-body">
+          <!-- Rule Builder -->
+          <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:14px">
+            <div style="font-size:11px;color:var(--text3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:10px">NEW RULE</div>
+            <div class="flex-row" style="flex-wrap:wrap;gap:8px">
+              <select id="rule-action" style="width:100px">
+                <option value="ALLOW">✅ ALLOW</option>
+                <option value="DENY">❌ DENY</option>
+                <option value="LOG">📋 LOG</option>
+              </select>
+              <select id="rule-proto" style="width:90px">
+                <option>ANY</option><option>TCP</option><option>UDP</option><option>ICMP</option>
+              </select>
+              <input type="text" id="rule-src" placeholder="Source IP (or *)" style="width:150px">
+              <input type="text" id="rule-dst" placeholder="Dest IP (or *)" style="width:150px">
+              <input type="text" id="rule-dport" placeholder="Dest Port (or *)" style="width:120px">
+              <input type="text" id="rule-desc" placeholder="Description" style="flex:1;min-width:120px">
+              <button class="btn btn-primary btn-sm" onclick="addRule()">+ Add Rule</button>
+            </div>
+          </div>
+
+          <!-- Quick rule templates -->
+          <div class="flex-row" style="margin-bottom:14px;flex-wrap:wrap">
+            <span class="text-sm">Quick templates:</span>
+            <button class="btn btn-ghost btn-xs" onclick="addTemplate('allow-http')">Allow HTTP/HTTPS</button>
+            <button class="btn btn-ghost btn-xs" onclick="addTemplate('allow-dns')">Allow DNS</button>
+            <button class="btn btn-ghost btn-xs" onclick="addTemplate('allow-ssh')">Allow SSH</button>
+            <button class="btn btn-ghost btn-xs" onclick="addTemplate('block-icmp')">Block ICMP</button>
+            <button class="btn btn-ghost btn-xs" onclick="addTemplate('block-all')">Block All (default deny)</button>
+            <button class="btn btn-ghost btn-xs" onclick="addTemplate('allow-ping')">Allow Ping</button>
+          </div>
+
+          <div id="rules-list">
+            <div style="color:var(--text3);font-size:12px">No rules added yet. Add a rule or use a template above.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════ LAB TESTER ═══════════════════════════════ -->
+    <div class="page" id="page-lab">
+      <div class="grid2">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-icon">🧪</span>
+            <span class="card-title">Lab Network Tester</span>
+            <span class="card-subtitle">Simulate & Verify</span>
+          </div>
+          <div class="card-body">
+            <div class="field">
+              <label class="field-label">Source IP</label>
+              <input type="text" id="test-src" placeholder="e.g. 192.168.1.5">
+            </div>
+            <div class="field">
+              <label class="field-label">Destination IP</label>
+              <input type="text" id="test-dst" placeholder="e.g. 8.8.8.8">
+            </div>
+            <div class="field">
+              <label class="field-label">Protocol / Port</label>
+              <div class="flex-row">
+                <select id="test-proto" style="width:100px">
+                  <option>TCP</option><option>UDP</option><option>ICMP</option>
+                </select>
+                <input type="text" id="test-port" placeholder="Port (e.g. 80)" style="flex:1">
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label">Test Type</label>
+              <select id="test-type">
+                <option value="ping">Ping / Reachability</option>
+                <option value="route">Route Check</option>
+                <option value="rule">Firewall Rule Match</option>
+                <option value="dhcp">DHCP Eligibility</option>
+                <option value="full">Full Stack Check</option>
+              </select>
+            </div>
+            <div class="flex-row">
+              <button class="btn btn-primary" onclick="runTest()">▶ Run Test</button>
+              <button class="btn btn-ghost" onclick="clearTestLog()">🗑️ Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-icon">💻</span>
+            <span class="card-title">Test Output Terminal</span>
+          </div>
+          <div class="card-body">
+            <div class="terminal" id="test-terminal">
+              <div><span class="t-prompt">lab@firewall:~$ </span><span class="t-info">Ready. Configure and run a test.</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">✅</span>
+          <span class="card-title">Full Configuration Validation</span>
+        </div>
+        <div class="card-body">
+          <div class="flex-row" style="margin-bottom:12px">
+            <button class="btn btn-primary" onclick="validateAll()">🔍 Validate All Settings</button>
+            <button class="btn btn-ghost" onclick="autoFillDemo()">⚡ Load Demo Config</button>
+          </div>
+          <div id="validation-result" class="result-box"><span style="color:var(--text3)">Press Validate to check all settings…</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+// ─────────────────────────────────────────────────────
+//  STATE
+// ─────────────────────────────────────────────────────
+const state = {
+  firewallOn: true,
+  ip: '', subnet: '', gateway: '', serverip: '',
+  dns1: '', dns2: '', dnsSearch: '',
+  dhcpStart: '', dhcpEnd: '',
+  rules: [],
+  leases: [],
+  dnsRecords: [],
+  natRules: [],
+  leaseCounter: 0
+};
+
+// ─────────────────────────────────────────────────────
+//  NAV
+// ─────────────────────────────────────────────────────
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+  const titles = {
+    dashboard:'Dashboard', ip:'IP Configuration',
+    dhcp:'DHCP Server', dns:'DNS Settings',
+    nat:'NAT / Routing', rules:'Traffic Rules', lab:'Lab Tester'
+  };
+  document.getElementById('pageTitle').textContent = titles[id] || id;
+  document.getElementById('pageBreadcrumb').textContent = titles[id] || id;
+}
+
+function toggleSidebar() {
+  const sb = document.getElementById('sidebar');
+  const btn = document.getElementById('sidebarToggle');
+  sb.classList.toggle('collapsed');
+  btn.textContent = sb.classList.contains('collapsed') ? '▶' : '◀';
+}
+
+function toggleFirewall() {
+  state.firewallOn = !state.firewallOn;
+  const btn = document.getElementById('fw-toggle-btn');
+  const dot = document.querySelector('.status-dot');
+  const statusText = document.querySelector('.status-text');
+  if (state.firewallOn) {
+    btn.textContent = '🔥 FIREWALL ON';
+    btn.className = 'on';
+    dot.style.background = 'var(--green)';
+    dot.style.boxShadow = '0 0 8px var(--green)';
+    statusText.textContent = 'Firewall: ACTIVE';
+    document.getElementById('stat-fw').textContent = 'ACTIVE';
+    document.getElementById('stat-fw').style.color = 'var(--green)';
+    document.getElementById('stat-fw-sub').textContent = 'All rules enforced';
+    addLog('⚡', 'Firewall ENABLED — traffic filtering active', 'ok');
+  } else {
+    btn.textContent = '⚠️ FIREWALL OFF';
+    btn.className = 'off';
+    dot.style.background = 'var(--red)';
+    dot.style.boxShadow = '0 0 8px var(--red)';
+    statusText.textContent = 'Firewall: DISABLED';
+    document.getElementById('stat-fw').textContent = 'DISABLED';
+    document.getElementById('stat-fw').style.color = 'var(--red)';
+    document.getElementById('stat-fw-sub').textContent = 'WARNING: All traffic allowed';
+    addLog('🚨', 'Firewall DISABLED — all traffic passes through!', 'err');
+  }
+}
+
+// ─────────────────────────────────────────────────────
+//  IP UTILS
+// ─────────────────────────────────────────────────────
+function parseIP(ipStr) {
+  // Accept: 192.168.1.1 or 1.1.30.1 (short notation with leading dots)
+  const s = ipStr.trim();
+  const parts = s.split('.');
+  if (parts.length !== 4) return null;
+  const nums = parts.map(p => parseInt(p, 10));
+  if (nums.some(n => isNaN(n) || n < 0 || n > 255)) return null;
+  return nums;
+}
+
+function ipToInt(parts) {
+  return ((parts[0]<<24)|(parts[1]<<16)|(parts[2]<<8)|parts[3]) >>> 0;
+}
+
+function intToIP(n) {
+  return [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255].join('.');
+}
+
+function maskToInt(maskStr) {
+  const p = parseIP(maskStr);
+  if (!p) return null;
+  return ipToInt(p);
+}
+
+function getNetworkAddress(ipParts, maskInt) {
+  const ipInt = ipToInt(ipParts);
+  return intToIP((ipInt & maskInt) >>> 0);
+}
+
+function getBroadcast(ipParts, maskInt) {
+  const ipInt = ipToInt(ipParts);
+  return intToIP((ipInt | (~maskInt >>> 0)) >>> 0);
+}
+
+function getCIDR(maskStr) {
+  const p = parseIP(maskStr);
+  if (!p) return null;
+  const n = ipToInt(p);
+  let bits = 0;
+  for (let i = 31; i >= 0; i--) { if (n & (1 << i)) bits++; else break; }
+  return bits;
+}
+
+function getHostCount(maskStr) {
+  const cidr = getCIDR(maskStr);
+  if (cidr === null) return null;
+  const host = Math.pow(2, 32 - cidr) - 2;
+  return host < 0 ? 0 : host;
+}
+
+function isIPInNetwork(ipParts, netIPParts, maskInt) {
+  return (ipToInt(ipParts) & maskInt) === (ipToInt(netIPParts) & maskInt);
+}
+
+function validateIP(s) {
+  const p = parseIP(s);
+  if (!p) return { ok: false, msg: 'Invalid IP format' };
+  if (p[0] === 0) return { ok: false, msg: 'First octet cannot be 0' };
+  if (p[0] === 127) return { ok: false, msg: 'Loopback address (127.x) not allowed' };
+  if (p[0] === 255) return { ok: false, msg: 'Broadcast not usable as host IP' };
+  return { ok: true, parts: p };
+}
+
+// ─────────────────────────────────────────────────────
+//  SUBNET SELECT
+// ─────────────────────────────────────────────────────
+document.getElementById('subnet').addEventListener('change', function() {
+  const v = this.value;
+  if (!v) { document.getElementById('subnet-info').textContent = ''; return; }
+  const cidr = getCIDR(v);
+  const hosts = getHostCount(v);
+  document.getElementById('subnet-info').textContent =
+    `/${cidr}  —  ${hosts.toLocaleString()} usable hosts`;
+  calcSubnet();
+});
+
+// ─────────────────────────────────────────────────────
+//  IP CONFIG
+// ─────────────────────────────────────────────────────
+function calcSubnet() {
+  const ipStr  = document.getElementById('ip').value.trim();
+  const maskStr = document.getElementById('subnet').value;
+  const el = document.getElementById('subnet-calc-result');
+  if (!ipStr || !maskStr) {
+    el.innerHTML = '<div style="color:var(--text3);font-size:12px">Enter IP and select Subnet first.</div>';
+    return;
+  }
+  const ipV = validateIP(ipStr);
+  if (!ipV.ok) { el.innerHTML = `<div class="r-err">❌ ${ipV.msg}</div>`; return; }
+
+  const maskInt   = maskToInt(maskStr);
+  const network   = getNetworkAddress(ipV.parts, maskInt);
+  const broadcast = getBroadcast(ipV.parts, maskInt);
+  const cidr      = getCIDR(maskStr);
+  const hosts     = getHostCount(maskStr);
+  const netParts  = parseIP(network);
+  const firstHost = intToIP(ipToInt(netParts) + 1);
+  const lastHost  = intToIP(ipToInt(parseIP(broadcast)) - 1);
+
+  el.innerHTML = `
+    <table class="tbl">
+      <tr><td style="color:var(--text3)">Network</td><td style="color:var(--accent)">${network}/${cidr}</td></tr>
+      <tr><td style="color:var(--text3)">Subnet Mask</td><td>${maskStr}</td></tr>
+      <tr><td style="color:var(--text3)">Broadcast</td><td>${broadcast}</td></tr>
+      <tr><td style="color:var(--text3)">First Host</td><td style="color:var(--green)">${firstHost}</td></tr>
+      <tr><td style="color:var(--text3)">Last Host</td><td style="color:var(--green)">${lastHost}</td></tr>
+      <tr><td style="color:var(--text3)">Usable Hosts</td><td style="color:var(--yellow)">${hosts.toLocaleString()}</td></tr>
+      <tr><td style="color:var(--text3)">CIDR Notation</td><td>/${cidr}</td></tr>
+    </table>`;
+}
+
+function saveIPConfig() {
+  const ipStr  = document.getElementById('ip').value.trim();
+  const maskStr = document.getElementById('subnet').value;
+  const gwStr  = document.getElementById('gateway').value.trim();
+  const srvStr = document.getElementById('serverip').value.trim();
+  const el     = document.getElementById('ip-result');
+
+  let msgs = [];
+  let hasError = false;
+
+  // Validate FW IP
+  const ipV = validateIP(ipStr);
+  if (!ipStr) { msgs.push('<div class="r-err">❌ Firewall IP is required</div>'); hasError = true; }
+  else if (!ipV.ok) { msgs.push(`<div class="r-err">❌ Firewall IP: ${ipV.msg}</div>`); hasError = true; }
+
+  // Validate Subnet
+  if (!maskStr) { msgs.push('<div class="r-err">❌ Subnet mask is required</div>'); hasError = true; }
+
+  // Validate Gateway
+  if (gwStr) {
+    const gwV = validateIP(gwStr);
+    if (!gwV.ok) { msgs.push(`<div class="r-err">❌ Gateway: ${gwV.msg}</div>`); hasError = true; }
+    else if (ipStr && maskStr && ipV.ok) {
+      const maskInt = maskToInt(maskStr);
+      if (!isIPInNetwork(gwV.parts, ipV.parts, maskInt)) {
+        msgs.push('<div class="r-warn">⚠️ Gateway is NOT in the same subnet as firewall IP</div>');
+      } else {
+        msgs.push('<div class="r-ok">✅ Gateway is in the same subnet</div>');
+      }
+    }
+  }
+
+  // Validate Server IP
+  if (srvStr) {
+    const srvV = validateIP(srvStr);
+    if (!srvV.ok) { msgs.push(`<div class="r-err">❌ Server IP: ${srvV.msg}</div>`); hasError = true; }
+    else if (ipStr && maskStr && ipV.ok) {
+      const maskInt = maskToInt(maskStr);
+      if (!isIPInNetwork(srvV.parts, ipV.parts, maskInt)) {
+        msgs.push('<div class="r-warn">⚠️ Server IP is NOT in the same subnet — may need routing/NAT</div>');
+      } else {
+        if (srvStr === ipStr) {
+          msgs.push('<div class="r-err">❌ Server IP cannot be the same as Firewall IP</div>');
+          hasError = true;
+        } else {
+          msgs.push('<div class="r-ok">✅ Server IP is in the same subnet</div>');
+        }
+      }
+    }
+  }
+
+  if (!hasError && ipV.ok && maskStr) {
+    state.ip      = ipStr;
+    state.subnet  = maskStr;
+    state.gateway = gwStr;
+    state.serverip = srvStr;
+
+    const maskInt   = maskToInt(maskStr);
+    const network   = getNetworkAddress(ipV.parts, maskInt);
+    const broadcast = getBroadcast(ipV.parts, maskInt);
+    const cidr      = getCIDR(maskStr);
+    const hosts     = getHostCount(maskStr);
+
+    msgs.push(`<div class="r-ok">✅ Configuration saved successfully!</div>`);
+    msgs.push(`<div class="r-info">📡 Network: <strong>${network}/${cidr}</strong></div>`);
+    msgs.push(`<div class="r-info">📡 Broadcast: <strong>${broadcast}</strong></div>`);
+    msgs.push(`<div class="r-info">📡 Usable Hosts: <strong>${hosts.toLocaleString()}</strong></div>`);
+
+    updateDashboard();
+    autoFillFromIP();
+    calcSubnet();
+    addLog('💾', `IP Config saved: ${ipStr}/${cidr} GW:${gwStr||'none'}`, 'ok');
+  }
+
+  el.innerHTML = msgs.join('');
+}
+
+function clearIPConfig() {
+  ['ip','gateway','serverip'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('subnet').value = '';
+  document.getElementById('subnet-info').textContent = '';
+  document.getElementById('ip-result').innerHTML = '<span style="color:var(--text3)">Cleared.</span>';
+  document.getElementById('subnet-calc-result').innerHTML = '<div style="color:var(--text3);font-size:12px">Set IP and Subnet to see calculated values.</div>';
+}
+
+function autoFillFromIP() {
+  // Fill DHCP subnet
+  document.getElementById('dhcpSubnet').value = state.subnet;
+  // Fill NAT LAN
+  if (state.ip && state.subnet) {
+    const ipV = validateIP(state.ip);
+    if (ipV.ok) {
+      const maskInt = maskToInt(state.subnet);
+      const network = getNetworkAddress(ipV.parts, maskInt);
+      const cidr = getCIDR(state.subnet);
+      document.getElementById('nat-lan').value = `${network}/${cidr}`;
+    }
+  }
+}
+
+function updateDashboard() {
+  document.getElementById('sum-ip').textContent   = state.ip   || 'Not set';
+  document.getElementById('sum-sub').textContent  = state.subnet || 'Not set';
+  document.getElementById('sum-gw').textContent   = state.gateway || 'Not set';
+  document.getElementById('sum-dns').textContent  = state.dns1 || 'Not set';
+
+  if (state.dhcpStart && state.dhcpEnd) {
+    document.getElementById('sum-dhcp').textContent = `${state.dhcpStart} – ${state.dhcpEnd}`;
+  }
+
+  if (state.ip && state.subnet) {
+    const ipV = validateIP(state.ip);
+    if (ipV.ok) {
+      const maskInt = maskToInt(state.subnet);
+      document.getElementById('sum-net').textContent   = getNetworkAddress(ipV.parts, maskInt) + '/' + getCIDR(state.subnet);
+      document.getElementById('sum-bcast').textContent = getBroadcast(ipV.parts, maskInt);
+    }
+  }
+
+  // Topology
+  document.getElementById('topo-gw').textContent  = state.ip || '—';
+  document.getElementById('topo-lan').textContent = (() => {
+    if (state.ip && state.subnet) {
+      const p = validateIP(state.ip);
+      if (p.ok) return getNetworkAddress(p.parts, maskToInt(state.subnet));
+    }
+    return '—';
+  })();
+  document.getElementById('topo-srv').textContent = state.serverip || '—';
+
+  document.getElementById('stat-rules').textContent = state.rules.length;
+  document.getElementById('stat-leases').textContent = state.leases.length;
+}
+
+// ─────────────────────────────────────────────────────
+//  DHCP
+// ─────────────────────────────────────────────────────
+function updateDHCPStatus() {
+  const on = document.getElementById('dhcp-enable').checked;
+  document.getElementById('dhcp-status-label').textContent = on ? 'Enabled' : 'Disabled';
+  document.getElementById('dhcp-status-label').style.color = on ? 'var(--green)' : 'var(--red)';
+}
+
+function autoFillDHCP() {
+  if (!state.ip || !state.subnet) {
+    alert('Configure IP settings first!'); return;
+  }
+  const ipV = validateIP(state.ip);
+  if (!ipV.ok) return;
+  const maskInt   = maskToInt(state.subnet);
+  const netInt    = ipToInt(parseIP(getNetworkAddress(ipV.parts, maskInt)));
+  const bcastInt  = ipToInt(parseIP(getBroadcast(ipV.parts, maskInt)));
+  const hosts     = bcastInt - netInt - 1;
+  const startOff  = Math.min(100, Math.floor(hosts * 0.4) + 1);
+  const endOff    = Math.min(Math.floor(hosts * 0.9), hosts);
+  document.getElementById('dhcpStart').value = intToIP(netInt + startOff);
+  document.getElementById('dhcpEnd').value   = intToIP(netInt + endOff);
+}
+
+function saveDHCP() {
+  const startStr = document.getElementById('dhcpStart').value.trim();
+  const endStr   = document.getElementById('dhcpEnd').value.trim();
+  const el       = document.getElementById('dhcp-result');
+  let msgs = [];
+
+  if (!startStr || !endStr) {
+    el.innerHTML = '<div class="r-err">❌ Start and End IP are required</div>'; return;
+  }
+  const sV = validateIP(startStr);
+  const eV = validateIP(endStr);
+  if (!sV.ok) { el.innerHTML = `<div class="r-err">❌ Start IP: ${sV.msg}</div>`; return; }
+  if (!eV.ok) { el.innerHTML = `<div class="r-err">❌ End IP: ${eV.msg}</div>`; return; }
+
+  if (ipToInt(sV.parts) >= ipToInt(eV.parts)) {
+    el.innerHTML = '<div class="r-err">❌ Start IP must be less than End IP</div>'; return;
+  }
+
+  if (state.ip && state.subnet) {
+    const maskInt = maskToInt(state.subnet);
+    const ipV = validateIP(state.ip);
+    if (ipV.ok) {
+      if (!isIPInNetwork(sV.parts, ipV.parts, maskInt)) {
+        msgs.push('<div class="r-warn">⚠️ Start IP not in firewall subnet</div>');
+      }
+      if (!isIPInNetwork(eV.parts, ipV.parts, maskInt)) {
+        msgs.push('<div class="r-warn">⚠️ End IP not in firewall subnet</div>');
+      }
+    }
+  }
+
+  const poolSize = ipToInt(eV.parts) - ipToInt(sV.parts) + 1;
+  state.dhcpStart = startStr;
+  state.dhcpEnd   = endStr;
+  msgs.push(`<div class="r-ok">✅ DHCP Pool saved! ${poolSize} addresses available</div>`);
+  msgs.push(`<div class="r-info">📡 Range: ${startStr} → ${endStr}</div>`);
+  el.innerHTML = msgs.join('');
+  updateDashboard();
+  addLog('📡', `DHCP pool set: ${startStr} – ${endStr} (${poolSize} leases)`, 'ok');
+}
+
+function addLease() {
+  const host = document.getElementById('leaseHost').value.trim();
+  const mac  = document.getElementById('leaseMAC').value.trim();
+  if (!state.dhcpStart || !state.dhcpEnd) {
+    alert('Save DHCP configuration first!'); return;
+  }
+  const startInt = ipToInt(parseIP(state.dhcpStart));
+  const endInt   = ipToInt(parseIP(state.dhcpEnd));
+  const usedIPs  = state.leases.map(l => ipToInt(parseIP(l.ip)));
+  let nextIP = null;
+  for (let i = startInt; i <= endInt; i++) {
+    if (!usedIPs.includes(i)) { nextIP = intToIP(i); break; }
+  }
+  if (!nextIP) { alert('DHCP pool exhausted!'); return; }
+
+  const lease = { host: host || `Host-${++state.leaseCounter}`, mac: mac || 'Dynamic', ip: nextIP, time: new Date().toLocaleTimeString() };
+  state.leases.push(lease);
+  renderLeases();
+  document.getElementById('leaseHost').value = '';
+  document.getElementById('leaseMAC').value  = '';
+  updateDashboard();
+  addLog('📋', `DHCP lease assigned: ${nextIP} → ${lease.host}`, 'info');
+}
+
+function removeLease(idx) {
+  state.leases.splice(idx, 1);
+  renderLeases();
+  updateDashboard();
+}
+
+function renderLeases() {
+  const el = document.getElementById('lease-table');
+  document.getElementById('lease-count').textContent = state.leases.length;
+  if (!state.leases.length) { el.innerHTML = '<div style="color:var(--text3);font-size:12px">No leases assigned yet.</div>'; return; }
+  el.innerHTML = `<table class="tbl">
+    <thead><tr><th>IP Address</th><th>Hostname</th><th>MAC</th><th>Time</th><th></th></tr></thead>
+    <tbody>${state.leases.map((l,i) => `
+    <tr>
+      <td style="color:var(--accent)">${l.ip}</td>
+      <td>${l.host}</td>
+      <td style="color:var(--text2)">${l.mac}</td>
+      <td style="color:var(--text3)">${l.time}</td>
+      <td><button class="btn btn-danger btn-xs" onclick="removeLease(${i})">✕</button></td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+// ─────────────────────────────────────────────────────
+//  DNS
+// ─────────────────────────────────────────────────────
+function applyDNSPreset(n) {
+  const preset = document.getElementById(`dns${n}-preset`).value;
+  if (preset) document.getElementById(`dns${n}`).value = preset;
+}
+
+function saveDNS() {
+  const d1 = document.getElementById('dns1').value.trim();
+  const d2 = document.getElementById('dns2').value.trim();
+  const el = document.getElementById('dns-result');
+  let msgs = [];
+
+  if (!d1) { el.innerHTML = '<div class="r-err">❌ Primary DNS required</div>'; return; }
+  const d1V = validateIP(d1);
+  if (!d1V.ok) { el.innerHTML = `<div class="r-err">❌ Primary DNS: ${d1V.msg}</div>`; return; }
+
+  if (d2) {
+    const d2V = validateIP(d2);
+    if (!d2V.ok) { el.innerHTML = `<div class="r-err">❌ Secondary DNS: ${d2V.msg}</div>`; return; }
+    state.dns2 = d2;
+  }
+
+  state.dns1 = d1;
+  msgs.push('<div class="r-ok">✅ DNS configuration saved!</div>');
+  msgs.push(`<div class="r-info">🌍 Primary DNS: ${d1}</div>`);
+  if (d2) msgs.push(`<div class="r-info">🌍 Secondary DNS: ${d2}</div>`);
+
+  const knownDNS = {'8.8.8.8':'Google','8.8.4.4':'Google','1.1.1.1':'Cloudflare','1.0.0.1':'Cloudflare','9.9.9.9':'Quad9','208.67.222.222':'OpenDNS','208.67.220.220':'OpenDNS'};
+  if (knownDNS[d1]) msgs.push(`<div class="r-info">ℹ️ Provider: ${knownDNS[d1]}</div>`);
+
+  el.innerHTML = msgs.join('');
+  updateDashboard();
+  addLog('🌍', `DNS saved: ${d1}${d2?' / '+d2:''}`, 'ok');
+}
+
+function testDNS() {
+  const d1 = document.getElementById('dns1').value.trim();
+  const el = document.getElementById('dns-result');
+  if (!d1) { el.innerHTML = '<div class="r-err">❌ Set DNS first</div>'; return; }
+  el.innerHTML = '<div class="r-info">📡 Testing DNS connectivity (simulated)...</div>';
+  setTimeout(() => {
+    el.innerHTML = `<div class="r-ok">✅ DNS ${d1} responded in ${Math.floor(Math.random()*30+5)}ms</div>
+    <div class="r-ok">✅ Resolution test: google.com → 142.250.x.x OK</div>
+    <div class="r-ok">✅ Reverse lookup: ${d1} → dns.test.local</div>`;
+  }, 800);
+}
+
+function addDNSRecord() {
+  const host = document.getElementById('dnsHostname').value.trim();
+  const ip   = document.getElementById('dnsIP').value.trim();
+  if (!host || !ip) return;
+  const v = validateIP(ip);
+  if (!v.ok) { alert('Invalid IP: ' + v.msg); return; }
+  state.dnsRecords.push({ host, ip });
+  renderDNSRecords();
+  document.getElementById('dnsHostname').value = '';
+  document.getElementById('dnsIP').value = '';
+}
+
+function removeDNSRecord(idx) { state.dnsRecords.splice(idx,1); renderDNSRecords(); }
+
+function renderDNSRecords() {
+  const el = document.getElementById('dns-records-table');
+  if (!state.dnsRecords.length) { el.innerHTML = '<div style="color:var(--text3);font-size:12px">No static records.</div>'; return; }
+  el.innerHTML = `<table class="tbl">
+    <thead><tr><th>Hostname</th><th>IP Address</th><th></th></tr></thead>
+    <tbody>${state.dnsRecords.map((r,i) => `
+    <tr>
+      <td style="color:var(--yellow)">${r.host}</td>
+      <td style="color:var(--accent)">${r.ip}</td>
+      <td><button class="btn btn-danger btn-xs" onclick="removeDNSRecord(${i})">✕</button></td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+// ─────────────────────────────────────────────────────
+//  NAT
+// ─────────────────────────────────────────────────────
+function addNATRule() {
+  const extPort  = document.getElementById('pf-extport').value.trim();
+  const proto    = document.getElementById('pf-proto').value;
+  const destIP   = document.getElementById('pf-destip').value.trim();
+  const destPort = document.getElementById('pf-destport').value.trim();
+  const desc     = document.getElementById('pf-desc').value.trim();
+
+  if (!extPort || !destIP || !destPort) { alert('Fill all required fields'); return; }
+  const v = validateIP(destIP);
+  if (!v.ok) { alert('Invalid Dest IP: ' + v.msg); return; }
+
+  state.natRules.push({ extPort, proto, destIP, destPort, desc });
+  renderNATRules();
+  ['pf-extport','pf-destip','pf-destport','pf-desc'].forEach(id => document.getElementById(id).value='');
+  addLog('🔄', `NAT rule: :${extPort} → ${destIP}:${destPort} (${proto})`, 'info');
+}
+
+function removeNATRule(idx) { state.natRules.splice(idx,1); renderNATRules(); }
+
+function renderNATRules() {
+  const el = document.getElementById('nat-rules-table');
+  if (!state.natRules.length) { el.innerHTML = '<div style="color:var(--text3);font-size:12px">No port forwarding rules.</div>'; return; }
+  el.innerHTML = `<table class="tbl">
+    <thead><tr><th>Ext Port</th><th>Proto</th><th>Dest IP</th><th>Dest Port</th><th>Description</th><th></th></tr></thead>
+    <tbody>${state.natRules.map((r,i) => `
+    <tr>
+      <td style="color:var(--orange)">:${r.extPort}</td>
+      <td><span class="proto proto-tcp">${r.proto}</span></td>
+      <td style="color:var(--accent)">${r.destIP}</td>
+      <td style="color:var(--purple)">:${r.destPort}</td>
+      <td class="text-sm">${r.desc||'—'}</td>
+      <td><button class="btn btn-danger btn-xs" onclick="removeNATRule(${i})">✕</button></td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+// ─────────────────────────────────────────────────────
+//  TRAFFIC RULES
+// ─────────────────────────────────────────────────────
+function addRule() {
+  const action = document.getElementById('rule-action').value;
+  const proto  = document.getElementById('rule-proto').value;
+  const src    = document.getElementById('rule-src').value.trim() || '*';
+  const dst    = document.getElementById('rule-dst').value.trim() || '*';
+  const dport  = document.getElementById('rule-dport').value.trim() || '*';
+  const desc   = document.getElementById('rule-desc').value.trim();
+
+  state.rules.push({ action, proto, src, dst, dport, desc, enabled: true });
+  renderRules();
+  ['rule-src','rule-dst','rule-dport','rule-desc'].forEach(id => document.getElementById(id).value='');
+  updateDashboard();
+  addLog('🛡️', `Rule added: [${action}] ${proto} ${src}→${dst}:${dport}`, action==='ALLOW'?'ok':'err');
+}
+
+function addTemplate(t) {
+  const templates = {
+    'allow-http':  [{ action:'ALLOW', proto:'TCP', src:'*',    dst:'*', dport:'80',   desc:'Allow HTTP' },
+                    { action:'ALLOW', proto:'TCP', src:'*',    dst:'*', dport:'443',  desc:'Allow HTTPS' }],
+    'allow-dns':   [{ action:'ALLOW', proto:'UDP', src:'*',    dst:'*', dport:'53',   desc:'Allow DNS' },
+                    { action:'ALLOW', proto:'TCP', src:'*',    dst:'*', dport:'53',   desc:'Allow DNS (TCP)' }],
+    'allow-ssh':   [{ action:'ALLOW', proto:'TCP', src:'*',    dst:'*', dport:'22',   desc:'Allow SSH' }],
+    'block-icmp':  [{ action:'DENY',  proto:'ICMP',src:'*',    dst:'*', dport:'*',    desc:'Block ICMP/Ping' }],
+    'block-all':   [{ action:'DENY',  proto:'ANY', src:'*',    dst:'*', dport:'*',    desc:'Default deny all' }],
+    'allow-ping':  [{ action:'ALLOW', proto:'ICMP',src:'*',    dst:'*', dport:'*',    desc:'Allow Ping' }],
+  };
+  const tpls = templates[t];
+  if (!tpls) return;
+  tpls.forEach(r => state.rules.push({ ...r, enabled: true }));
+  renderRules();
+  updateDashboard();
+  addLog('⚡', `Template loaded: ${t} (${tpls.length} rule${tpls.length>1?'s':''})`, 'info');
+}
+
+function toggleRule(idx) {
+  state.rules[idx].enabled = !state.rules[idx].enabled;
+  renderRules();
+  updateDashboard();
+}
+
+function removeRule(idx) {
+  state.rules.splice(idx, 1);
+  renderRules();
+  updateDashboard();
+}
+
+function renderRules() {
+  const el = document.getElementById('rules-list');
+  if (!state.rules.length) { el.innerHTML = '<div style="color:var(--text3);font-size:12px">No rules added yet.</div>'; return; }
+  el.innerHTML = state.rules.map((r, i) => {
+    const protoClass = { TCP:'proto-tcp', UDP:'proto-udp', ICMP:'proto-icmp', ANY:'proto-any' }[r.proto] || 'proto-any';
+    const opacity = r.enabled ? '1' : '0.4';
+    return `<div class="rule-row" style="opacity:${opacity}">
+      <span class="rule-num">${i+1}</span>
+      <span class="rule-action ${r.action==='ALLOW'?'rule-allow':'rule-deny'}">${r.action==='ALLOW'?'ALLOW':'DENY'}</span>
+      <span class="proto ${protoClass}">${r.proto}</span>
+      <div class="rule-field">
+        <strong>${r.src}</strong> → <strong>${r.dst}</strong>
+        ${r.dport !== '*' ? `:<strong style="color:var(--yellow)">${r.dport}</strong>` : ''}
+        ${r.desc ? `<span style="color:var(--text3)"> // ${r.desc}</span>` : ''}
+      </div>
+      <label class="toggle" title="Enable/Disable">
+        <input type="checkbox" ${r.enabled?'checked':''} onchange="toggleRule(${i})">
+        <span class="toggle-slider"></span>
+      </label>
+      <button class="btn btn-danger btn-xs" onclick="removeRule(${i})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────────────────
+//  LAB TESTER
+// ─────────────────────────────────────────────────────
+function termLog(id, html) {
+  const el = document.getElementById(id);
+  el.innerHTML += '\n' + html;
+  el.scrollTop = el.scrollHeight;
+}
+
+function clearTestLog() {
+  document.getElementById('test-terminal').innerHTML =
+    '<div><span class="t-prompt">lab@firewall:~$ </span><span class="t-info">Terminal cleared.</span></div>';
+}
+
+function runTest() {
+  const src   = document.getElementById('test-src').value.trim();
+  const dst   = document.getElementById('test-dst').value.trim();
+  const proto = document.getElementById('test-proto').value;
+  const port  = document.getElementById('test-port').value.trim();
+  const type  = document.getElementById('test-type').value;
+  const tid   = 'test-terminal';
+
+  termLog(tid, `<span class="t-prompt">lab@firewall:~$ </span><span class="t-cmd">run-test ${type} ${proto} ${src||'?'} → ${dst||'?'}${port?':'+port:''}</span>`);
+
+  if (!src || !dst) {
+    termLog(tid, '<span class="t-err">ERROR: Source and Destination IP required</span>'); return;
+  }
+
+  const srcV = validateIP(src);
+  const dstV = validateIP(dst);
+
+  if (!srcV.ok) { termLog(tid, `<span class="t-err">ERROR: Source IP invalid — ${srcV.msg}</span>`); return; }
+  if (!dstV.ok) { termLog(tid, `<span class="t-err">ERROR: Destination IP invalid — ${dstV.msg}</span>`); return; }
+
+  setTimeout(() => {
+    // ── Check if src is in firewall network
+    let srcInNet = false, dstIsExternal = false;
+    if (state.ip && state.subnet) {
+      const maskInt = maskToInt(state.subnet);
+      const fwV = validateIP(state.ip);
+      if (fwV.ok) {
+        srcInNet = isIPInNetwork(srcV.parts, fwV.parts, maskInt);
+        dstIsExternal = !isIPInNetwork(dstV.parts, fwV.parts, maskInt);
+        termLog(tid, `<span class="t-data">  Source ${src}: ${srcInNet?'<span class="t-ok">LAN (internal)</span>':'<span class="t-info">External/WAN</span>'}</span>`);
+        termLog(tid, `<span class="t-data">  Dest   ${dst}: ${!dstIsExternal?'<span class="t-ok">LAN (internal)</span>':'<span class="t-info">External/WAN</span>'}</span>`);
+      }
+    } else {
+      termLog(tid, '<span class="t-info">  [No IP config set — basic check only]</span>');
+    }
+
+    // ── Firewall rule check
+    if (type === 'rule' || type === 'full' || type === 'ping') {
+      if (!state.firewallOn) {
+        termLog(tid, '<span class="t-info">  FIREWALL OFF — all traffic allowed (bypass)</span>');
+      } else {
+        const matched = matchRule(src, dst, proto, port);
+        if (matched) {
+          const allowed = matched.action === 'ALLOW';
+          termLog(tid, `<span class="${allowed?'t-ok':'t-err'}">  Rule #${matched.idx+1} matched: [${matched.action}] ${matched.rule.desc||''}</span>`);
+          if (!allowed && type !== 'rule') {
+            termLog(tid, '<span class="t-err">  ✖ BLOCKED by firewall rule</span>');
+            termLog(tid, '<span class="t-prompt">  ─────────────────────────────</span>');
+            return;
+          }
+        } else if (state.rules.length > 0) {
+          termLog(tid, '<span class="t-info">  No rule matched — default ALLOW (implicit)</span>');
+        } else {
+          termLog(tid, '<span class="t-info">  No rules configured — traffic passes</span>');
+        }
+      }
+    }
+
+    // ── DHCP check
+    if (type === 'dhcp' || type === 'full') {
+      if (state.dhcpStart && state.dhcpEnd) {
+        const sInt = ipToInt(parseIP(state.dhcpStart));
+        const eInt = ipToInt(parseIP(state.dhcpEnd));
+        const srcInt = ipToInt(srcV.parts);
+        const inPool = srcInt >= sInt && srcInt <= eInt;
+        termLog(tid, `<span class="${inPool?'t-ok':'t-info'}">  DHCP: ${src} is ${inPool?'IN':'NOT in'} pool (${state.dhcpStart}–${state.dhcpEnd})</span>`);
+      } else {
+        termLog(tid, '<span class="t-info">  DHCP: Not configured</span>');
+      }
+    }
+
+    // ── Route / NAT check
+    if (type === 'route' || type === 'full') {
+      if (state.gateway) {
+        termLog(tid, `<span class="t-ok">  Route: ${src} → [firewall ${state.ip}] → [gw ${state.gateway}] → ${dst}</span>`);
+        if (dstIsExternal) {
+          const natOn = document.getElementById('nat-enable').checked;
+          termLog(tid, `<span class="${natOn?'t-ok':'t-info'}">  NAT: ${natOn?`Masquerade active → ${dst} sees ${state.ip}`:'NAT disabled — raw IP forwarded'}</span>`);
+        }
+      } else {
+        termLog(tid, '<span class="t-info">  Route: No gateway configured</span>');
+      }
+    }
+
+    // ── Ping simulation
+    if (type === 'ping' || type === 'full') {
+      const ms1 = Math.floor(Math.random()*20+1);
+      const ms2 = Math.floor(Math.random()*20+1);
+      const ms3 = Math.floor(Math.random()*20+1);
+      termLog(tid, `<span class="t-data">  PING ${dst} (${proto}):</span>`);
+      termLog(tid, `<span class="t-ok">    reply from ${dst}: time=${ms1}ms TTL=64</span>`);
+      termLog(tid, `<span class="t-ok">    reply from ${dst}: time=${ms2}ms TTL=64</span>`);
+      termLog(tid, `<span class="t-ok">    reply from ${dst}: time=${ms3}ms TTL=64</span>`);
+      termLog(tid, `<span class="t-data">  rtt avg = ${Math.round((ms1+ms2+ms3)/3)}ms — 0% packet loss</span>`);
+    }
+
+    termLog(tid, '<span class="t-ok">  ✔ Test complete</span>');
+    termLog(tid, '<span class="t-prompt">  ─────────────────────────────</span>');
+  }, 300);
+}
+
+function matchRule(src, dst, proto, port) {
+  const srcV = validateIP(src);
+  const dstV = validateIP(dst);
+  for (let i = 0; i < state.rules.length; i++) {
+    const r = state.rules[i];
+    if (!r.enabled) continue;
+    const protoMatch = r.proto === 'ANY' || r.proto === proto;
+    const srcMatch   = r.src === '*' || r.src === src || (r.src.includes('/') && srcV.ok && isIPInCIDR(srcV.parts, r.src));
+    const dstMatch   = r.dst === '*' || r.dst === dst || (r.dst.includes('/') && dstV.ok && isIPInCIDR(dstV.parts, r.dst));
+    const portMatch  = r.dport === '*' || r.dport === port || r.dport === '';
+    if (protoMatch && srcMatch && dstMatch && portMatch) return { idx: i, rule: r, action: r.action };
+  }
+  return null;
+}
+
+function isIPInCIDR(ipParts, cidrStr) {
+  const [netStr, bits] = cidrStr.split('/');
+  const netParts = parseIP(netStr);
+  if (!netParts) return false;
+  const mask = bits ? (0xFFFFFFFF << (32 - parseInt(bits))) >>> 0 : 0xFFFFFFFF;
+  return (ipToInt(ipParts) & mask) === (ipToInt(netParts) & mask);
+}
+
+// ─────────────────────────────────────────────────────
+//  VALIDATE ALL
+// ─────────────────────────────────────────────────────
+function validateAll() {
+  const el = document.getElementById('validation-result');
+  let msgs = [];
+  let score = 0; const total = 6;
+
+  // 1. IP
+  if (state.ip && state.subnet) {
+    const v = validateIP(state.ip);
+    if (v.ok) { msgs.push('<div class="r-ok">✅ IP Config: Set (' + state.ip + '/' + getCIDR(state.subnet) + ')</div>'); score++; }
+    else msgs.push('<div class="r-err">❌ IP Config: Invalid</div>');
+  } else msgs.push('<div class="r-warn">⚠️ IP Config: Not configured</div>');
+
+  // 2. Gateway
+  if (state.gateway) {
+    const gv = validateIP(state.gateway);
+    const ipV = validateIP(state.ip || '');
+    if (gv.ok && ipV.ok && state.subnet) {
+      const maskInt = maskToInt(state.subnet);
+      const same = isIPInNetwork(gv.parts, ipV.parts, maskInt);
+      if (same) { msgs.push('<div class="r-ok">✅ Gateway: ' + state.gateway + ' (same subnet)</div>'); score++; }
+      else msgs.push('<div class="r-warn">⚠️ Gateway: ' + state.gateway + ' (different subnet — may need static route)</div>');
+    } else msgs.push('<div class="r-ok">✅ Gateway set: ' + state.gateway + '</div>');
+    score++;
+  } else msgs.push('<div class="r-warn">⚠️ Gateway: Not set</div>');
+
+  // 3. DHCP
+  if (state.dhcpStart && state.dhcpEnd) {
+    msgs.push('<div class="r-ok">✅ DHCP: ' + state.dhcpStart + ' – ' + state.dhcpEnd + '</div>'); score++;
+  } else msgs.push('<div class="r-warn">⚠️ DHCP: Not configured</div>');
+
+  // 4. DNS
+  if (state.dns1) { msgs.push('<div class="r-ok">✅ DNS: ' + state.dns1 + (state.dns2?' / '+state.dns2:'') + '</div>'); score++; }
+  else msgs.push('<div class="r-warn">⚠️ DNS: Not configured</div>');
+
+  // 5. Rules
+  const activeRules = state.rules.filter(r => r.enabled).length;
+  if (activeRules > 0) { msgs.push('<div class="r-ok">✅ Traffic Rules: ' + activeRules + ' active rule(s)</div>'); score++; }
+  else msgs.push('<div class="r-warn">⚠️ Traffic Rules: No rules — all traffic allowed by default</div>');
+
+  // 6. Firewall
+  if (state.firewallOn) { msgs.push('<div class="r-ok">✅ Firewall: ACTIVE</div>'); score++; }
+  else msgs.push('<div class="r-err">❌ Firewall: DISABLED</div>');
+
+  const pct = Math.round((score / total) * 100);
+  const color = pct === 100 ? 'var(--green)' : pct >= 50 ? 'var(--orange)' : 'var(--red)';
+  msgs.unshift(`<div style="font-family:'Rajdhani',sans-serif;font-size:18px;font-weight:700;color:${color};margin-bottom:10px">Lab Score: ${score}/${total} (${pct}%)</div>`);
+  el.innerHTML = msgs.join('');
+}
+
+// ─────────────────────────────────────────────────────
+//  DEMO CONFIG
+// ─────────────────────────────────────────────────────
+function autoFillDemo() {
+  // IP Config
+  document.getElementById('ip').value      = '192.168.10.1';
+  document.getElementById('subnet').value  = '255.255.255.0';
+  document.getElementById('gateway').value = '192.168.10.254';
+  document.getElementById('serverip').value= '192.168.10.2';
+  document.getElementById('subnet-info').textContent = '/24  —  254 usable hosts';
+  saveIPConfig();
+
+  // DHCP
+  document.getElementById('dhcpStart').value = '192.168.10.100';
+  document.getElementById('dhcpEnd').value   = '192.168.10.200';
+  saveDHCP();
+
+  // DNS
+  document.getElementById('dns1').value = '8.8.8.8';
+  document.getElementById('dns2').value = '8.8.4.4';
+  saveDNS();
+
+  // Rules
+  addTemplate('allow-http');
+  addTemplate('allow-dns');
+  addTemplate('allow-ping');
+  addTemplate('block-all');
+
+  // Test fields
+  document.getElementById('test-src').value = '192.168.10.5';
+  document.getElementById('test-dst').value = '8.8.8.8';
+  document.getElementById('test-port').value = '80';
+
+  addLog('⚡', 'Demo config loaded! 192.168.10.0/24 network', 'ok');
+  alert('Demo config loaded! Go to Lab Tester and run "Full Stack Check" to test.');
+}
+
+// ─────────────────────────────────────────────────────
+//  ACTIVITY LOG
+// ─────────────────────────────────────────────────────
+function addLog(icon, msg, type) {
+  const el = document.getElementById('activity-log');
+  const colors = { ok:'var(--green)', err:'var(--red)', info:'var(--accent)', warn:'var(--orange)' };
+  const color = colors[type] || 'var(--text)';
+  const time = new Date().toLocaleTimeString();
+  el.innerHTML += `\n<div><span style="color:var(--text3)">[${time}] </span><span style="color:${color}">${icon} ${msg}</span></div>`;
+  el.scrollTop = el.scrollHeight;
+}
+
+// Init
+updateDashboard();
+</script>
+</body>
+</html>
